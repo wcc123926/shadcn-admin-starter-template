@@ -9,7 +9,6 @@ import {
   Form,
   Login,
   Modals,
-  ProfilePage,
   TableCreatePage,
   TableList,
 } from "@pages/index";
@@ -52,10 +51,6 @@ export const router = createBrowserRouter([
           {
             path: "modals",
             element: <Modals />,
-          },
-          {
-            path: "profile",
-            element: <ProfilePage />,
           },
           {
             path: "404",

@@ -5,7 +5,6 @@ import {
   FileText,
   ShieldX,
   Table2,
-  User,
 } from "lucide-react";
 
 const menus = [
@@ -50,11 +49,6 @@ const menus = [
     name: "sidebar.modals",
     icon: <FileBox className="h-[18px] w-[18px]" />,
     route: "/modals",
-  },
-  {
-    name: "sidebar.profile",
-    icon: <User className="h-[18px] w-[18px]" />,
-    route: "/profile",
   },
 ];
 
