@@ -13,7 +13,8 @@ import SelectInput from "@components/inputs/select-input";
 import TextInput from "@components/inputs/text-input";
 import TextareaInput from "@components/inputs/textarea-input";
 import { toast } from "sonner";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 
 type FormType = {
   textInput: string;
@@ -38,9 +39,9 @@ const submitFormData = async (values: FormType): Promise<SubmitResult> => {
   if (values.textInput.toLowerCase() === "error") {
     return {
       success: false,
-      message: "提交失败，请检查您的输入",
+      message: "提交失败，请检查表单中的错误",
       errors: {
-        textInput: "该名称已被使用，请使用其他名称",
+        textInput: "该名称已被占用，请使用其他名称",
       },
     };
   }
@@ -48,7 +49,7 @@ const submitFormData = async (values: FormType): Promise<SubmitResult> => {
   if (values.passwordInput.length < 6) {
     return {
       success: false,
-      message: "提交失败，密码格式不正确",
+      message: "提交失败，请检查表单中的错误",
       errors: {
         passwordInput: "密码长度至少需要6位字符",
       },
@@ -57,7 +58,7 @@ const submitFormData = async (values: FormType): Promise<SubmitResult> => {
 
   return {
     success: true,
-    message: "表单提交成功！您的数据已保存。",
+    message: "表单提交成功！数据已保存。",
   };
 };
 
@@ -65,6 +66,7 @@ function FormWithReusableInputs() {
   const [submitStatus, setSubmitStatus] = useState<
     "idle" | "success" | "error"
   >("idle");
+  const [successMessage, setSuccessMessage] = useState("");
 
   const form = useForm<FormType>({
     resolver: zodResolver(normalFormSchema),
@@ -78,7 +80,7 @@ function FormWithReusableInputs() {
       checkboxInput: false,
       textareaInput: "",
     },
-    mode: "onBlur",
+    mode: "onSubmit",
   });
 
   const {
@@ -86,7 +88,18 @@ function FormWithReusableInputs() {
     setError,
     reset,
     getValues,
+    formState,
   } = form;
+
+  useEffect(() => {
+    if (submitStatus === "success") {
+      const timer = setTimeout(() => {
+        setSubmitStatus("idle");
+        setSuccessMessage("");
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [submitStatus]);
 
   const onSubmit = useCallback(
     async (values: FormType) => {
@@ -97,8 +110,11 @@ function FormWithReusableInputs() {
 
         if (result.success) {
           setSubmitStatus("success");
+          setSuccessMessage(result.message);
+
           toast.success(result.message, {
             duration: 5000,
+            icon: <CheckCircle2 className="h-4 w-4 text-green-500" />,
           });
 
           reset();
@@ -116,16 +132,17 @@ function FormWithReusableInputs() {
 
           toast.error(result.message, {
             duration: 5000,
+            icon: <AlertCircle className="h-4 w-4 text-red-500" />,
           });
         }
       } catch (error) {
         setSubmitStatus("error");
-        toast.error(
-          error instanceof Error ? error.message : "提交时发生未知错误",
-          {
-            duration: 5000,
-          }
-        );
+        const errorMsg =
+          error instanceof Error ? error.message : "提交时发生未知错误";
+        toast.error(errorMsg, {
+          duration: 5000,
+          icon: <AlertCircle className="h-4 w-4 text-red-500" />,
+        });
       }
     },
     [setError, reset]
@@ -134,6 +151,7 @@ function FormWithReusableInputs() {
   const handleReset = useCallback(() => {
     reset();
     setSubmitStatus("idle");
+    setSuccessMessage("");
   }, [reset]);
 
   const currentValues = getValues();
@@ -144,6 +162,8 @@ function FormWithReusableInputs() {
       val !== false
   );
 
+  const fieldErrorsCount = Object.keys(formState.errors).length;
+
   return (
     <div className="border rounded-lg p-4 w-full">
       <Form {...form}>
@@ -152,18 +172,30 @@ function FormWithReusableInputs() {
           className="grid gap-4 grid-cols-1 sm:grid-cols-2"
         >
           {submitStatus === "success" && (
-            <div className="col-span-full rounded-md bg-green-50 p-4 border border-green-200">
-              <p className="text-sm text-green-800 font-medium">
-                ✓ 提交成功！您可以继续填写新的表单。
-              </p>
+            <div className="col-span-full rounded-md bg-green-50 border border-green-200 p-4 flex items-start gap-3">
+              <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="text-sm font-medium text-green-800">
+                  提交成功
+                </p>
+                <p className="text-sm text-green-600 mt-1">
+                  {successMessage}
+                </p>
+              </div>
             </div>
           )}
 
           {submitStatus === "error" && (
-            <div className="col-span-full rounded-md bg-red-50 p-4 border border-red-200">
-              <p className="text-sm text-red-800 font-medium">
-                ✗ 提交失败，请检查表单中的错误后重试。
-              </p>
+            <div className="col-span-full rounded-md bg-red-50 border border-red-200 p-4 flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-red-500 mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="text-sm font-medium text-red-800">
+                  提交失败
+                </p>
+                <p className="text-sm text-red-600 mt-1">
+                  请检查以下 {fieldErrorsCount} 个字段的错误后重试
+                </p>
+              </div>
             </div>
           )}
 
@@ -251,8 +283,16 @@ function FormWithReusableInputs() {
               type="submit"
               loading={isSubmitting}
               disabled={isSubmitting}
+              className="min-w-[120px]"
             >
-              {isSubmitting ? "提交中..." : "提交表单"}
+              {isSubmitting ? (
+                <span className="flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  提交中...
+                </span>
+              ) : (
+                "提交表单"
+              )}
             </Button>
 
             <Button
@@ -265,9 +305,10 @@ function FormWithReusableInputs() {
             </Button>
 
             {isSubmitting && (
-              <p className="text-sm text-muted-foreground">
-                正在提交您的表单数据，请稍候...
-              </p>
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>正在保存您的表单数据...</span>
+              </div>
             )}
           </div>
         </form>
