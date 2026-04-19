@@ -217,6 +217,7 @@ function FormWithReusableInputs() {
               placeholder="请输入附加信息"
               description="这是一个带描述的输入字段示例"
               name="textInputWithDesc"
+              withAsterisk
               form={form}
             />
 
@@ -240,6 +241,7 @@ function FormWithReusableInputs() {
               label="同意服务条款"
               name="checkboxInput"
               description="勾选即表示您同意我们的服务条款和隐私政策"
+              withAsterisk
               form={form}
             />
           </div>
